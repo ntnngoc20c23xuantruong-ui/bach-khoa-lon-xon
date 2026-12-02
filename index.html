@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ghi chép AI</title>
+<style>
+:root{
+  --bg:#f4f5f8; --panel:#ffffff; --side:#eceff5; --fg:#1c2230; --muted:#667085; --line:#dde2ea;
+  --acc:#3457d5; --acc-soft:#e5ebff; --star:#c96a0a; --star-soft:#fff0dc; --ok:#237a3a; --bad:#b42318;
+  --r:14px; color-scheme:light;
+  --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#13151b; --panel:#1b1e26; --side:#161922; --fg:#e8ebf2; --muted:#98a0b3; --line:#2b303c;
+    --acc:#7b98ff; --acc-soft:#202a4d; --star:#f0a04b; --star-soft:#3a2a16; --ok:#5fd082; --bad:#ff8a80; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#13151b; --panel:#1b1e26; --side:#161922; --fg:#e8ebf2; --muted:#98a0b3; --line:#2b303c;
+  --acc:#7b98ff; --acc-soft:#202a4d; --star:#f0a04b; --star-soft:#3a2a16; --ok:#5fd082; --bad:#ff8a80; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.6}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:272px 1fr;min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--acc);display:inline-block}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.soft{background:var(--acc-soft);color:var(--acc)}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 12px;font-weight:500}
+.btn.danger{color:var(--bad)}
+.search{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.list{overflow:auto;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+.item{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:9px 10px;color:var(--fg)}
+.item:hover{background:var(--panel)}
+.item.on{background:var(--panel);border-color:var(--line)}
+.item b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{color:var(--muted);font-size:12px}
+.empty-side{color:var(--muted);font-size:13px;padding:8px 4px}
+.main{padding:28px clamp(16px,4vw,44px);min-width:0}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:26px;margin:0;line-height:1.25;text-wrap:balance}
+h3{font-size:16px;margin:0}
+.sub{margin:0;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+label.field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+input[type=text],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:400}
+textarea{min-height:90px;resize:vertical}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);border-radius:var(--r);padding:34px 18px;text-align:center;cursor:pointer;background:var(--panel);transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--acc-soft)}
+.drop span{color:var(--muted);font-size:13px}
+.fitem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px}
+.fitem span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.prog{min-height:22px;font-size:14px;color:var(--muted)}
+.prog.err{color:var(--bad)}
+.head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.meta{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;color:var(--muted);font-weight:600;margin-bottom:-1px}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+.lead{font-size:16px;line-height:1.7}
+.own{white-space:pre-wrap;background:var(--star-soft)}
+.sec{display:flex;flex-direction:column;gap:10px;padding:18px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sechead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.time{font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--acc);background:var(--acc-soft);padding:3px 8px;border-radius:999px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.ex{background:var(--bg);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.star{background:var(--star-soft);color:var(--star);border-left:3px solid var(--star);padding:8px 12px;border-radius:8px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.term b{display:block;margin-bottom:4px}
+.term p{margin:0;color:var(--muted);font-size:14px}
+details{border-left:2px solid var(--line);padding-left:12px;margin:4px 0}
+summary{cursor:pointer;font-weight:600;padding:4px 0}
+.leaf{padding:4px 0 4px 12px;border-left:2px solid var(--line);margin:4px 0}
+.kids{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.mapwrap{overflow:auto;padding:8px 4px}
+.mrow{display:flex;align-items:center;position:relative;min-width:max-content}
+.mkids{display:flex;flex-direction:column;gap:10px;position:relative;margin-left:14px}
+.mkids::before{content:"";position:absolute;left:0;top:18px;bottom:18px;border-left:2px solid var(--line)}
+.mkids>.mrow{padding-left:14px}
+.mkids>.mrow::before{content:"";position:absolute;left:0;top:18px;width:14px;border-top:2px solid var(--line)}
+.mnode{position:relative;display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--acc-soft);font-size:14px;line-height:1.35;max-width:320px}
+.mnode.has::after{content:"";position:absolute;left:100%;top:50%;width:14px;border-top:2px solid var(--line)}
+.mnode.root{background:var(--acc);color:#fff;font-weight:700;font-size:16px;border:none;max-width:260px}
+.rawbox{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:320px;overflow:auto;margin:0}
+.flash{min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;padding:24px;border-radius:var(--r);background:var(--acc-soft);cursor:pointer;user-select:none}
+.flash p{font-size:19px;margin:0;font-weight:600;text-wrap:balance}
+.flash small{color:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 14px;border-radius:12px;max-width:88%;white-space:pre-wrap}
+.msg.me{background:var(--acc);color:#fff;align-self:flex-end}
+.msg.ai{background:var(--bg);border:1px solid var(--line);align-self:flex-start}
+.answer{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:14px}
+.score{font-size:34px;font-weight:700;color:var(--acc)}
+.note-box{background:var(--bg);border-radius:10px;padding:12px}
+dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--fg);max-width:480px;width:calc(100% - 32px);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.small{font-size:13px;color:var(--muted)}
+.hide{display:none!important}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;max-height:none}
+  .list{max-height:180px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><i></i>Ghi chép AI</div>
+    <button class="btn" id="newBtn">+ Buổi học mới</button>
+    <input class="search" id="search" type="text" placeholder="Tìm trong các buổi học">
+    <div class="list" id="list"></div>
+    <button class="btn ghost" id="settingsBtn">Cài đặt và API key</button>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<dialog id="settings">
+  <h3 style="margin-bottom:10px">Cài đặt</h3>
+  <p class="small" style="margin-top:0">Ứng dụng dùng Gemini của Google để nghe và xem trực tiếp file ghi âm/video, nên không cần chuyển thành chữ. Lấy API key miễn phí tại Google AI Studio. Key chỉ lưu trên máy này.</p>
+  <label class="field">API key<input type="text" id="setKey" autocomplete="off" spellcheck="false"></label>
+  <label class="field" style="margin-top:12px">Mô hình
+    <select id="setModel"><option value="">Bấm "Kiểm tra key" để tải danh sách</option></select>
+  </label>
+  <label class="row" style="margin-top:12px;justify-content:flex-start;gap:8px;font-weight:600"><input type="checkbox" id="setDemo"> Chế độ thử (dữ liệu mẫu, không gọi AI)</label>
+  <div class="row" style="margin-top:14px">
+    <button class="btn soft" id="setTest">Kiểm tra key</button>
+  </div>
+  <p class="small" id="setMsg" style="white-space:pre-wrap;word-break:break-word"></p>
+  <div class="row" style="margin-top:14px">
+    <button class="btn ghost" id="setCancel">Đóng</button>
+    <button class="btn" id="setSave">Lưu</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+var LS_L="ghichep-ai-lessons", LS_S="ghichep-ai-settings";
+function $(id){ return document.getElementById(id); }
+function load(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } }
+function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function h(tag, props, kids){
+  var e=document.createElement(tag); props=props||{};
+  Object.keys(props).forEach(function(k){
+    var v=props[k];
+    if(v==null||v===false) return;
+    if(k==="class") e.className=v;
+    else if(k==="text") e.textContent=String(v);
+    else if(k.indexOf("on")===0) e[k]=v;
+    else e.setAttribute(k, v===true?"":v);
+  });
+  [].concat(kids||[]).forEach(function(c){
+    if(c==null||c===false) return;
+    e.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+  });
+  return e;
+}
+function ul(items){ return h("ul",{}, (items||[]).map(function(t){ return h("li",{text:t}); })); }
+function fmtDate(iso){ try{ return new Date(iso).toLocaleString("vi-VN"); }catch(e){ return ""; } }
+function fmtSize(b){ return b<1048576 ? Math.round(b/1024)+" KB" : (b/1048576).toFixed(1)+" MB"; }
+
+var settings = Object.assign({key:"",model:"gemini-2.5-flash",demo:false}, load(LS_S,{}));
+var lessons = load(LS_L,[]);
+var cur = {view:"new", id:null, tab:"ghi", flip:false, card:0};
+var pending = [];
+var pendingLinks = [];
+var draft = {name:"", own:"", de:"", bai:"", q:""};
+var progMsg = "", progErr = false, busy = false, lastGrade = null;
+
+function persist(){ if(!save(LS_L,lessons)) alert("Không lưu được vì bộ nhớ trình duyệt đầy. Hãy xuất .md các buổi cũ rồi xóa bớt."); }
+function currentLesson(){ return lessons.filter(function(x){ return x.id===cur.id; })[0] || null; }
+
+// ---------- Gọi Gemini ----------
+var MIME = {mp3:"audio/mp3",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",ogg:"audio/ogg",flac:"audio/flac",
+  mp4:"video/mp4",mov:"video/mov",webm:"video/webm",mpeg:"video/mpeg",mpg:"video/mpg",avi:"video/avi",wmv:"video/wmv",
+  pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",txt:"text/plain",md:"text/plain"};
+function mimeOf(f){
+  if(f.type) return f.type;
+  var ext=(f.name.split(".").pop()||"").toLowerCase();
+  return MIME[ext] || "application/octet-stream";
+}
+function parseJSON(t){
+  try{ return JSON.parse(t); }catch(e){}
+  var m=t.match(/\{[\s\S]*\}/);
+  if(!m) throw new Error("Mô hình trả lời không đúng định dạng. Hãy thử lại.");
+  return JSON.parse(m[0]);
+}
+function b64(file){
+  return new Promise(function(res,rej){
+    var r=new FileReader();
+    r.onload=function(){ res(String(r.result).split(",")[1]); };
+    r.onerror=function(){ rej(new Error("Không đọc được file "+file.name)); };
+    r.readAsDataURL(file);
+  });
+}
+var API="https://generativelanguage.googleapis.com";
+var FALLBACK_MODELS=["gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3-flash-preview"];
+async function toPart(file, onMsg){
+  var mime=mimeOf(file);
+  if(file.size <= 15*1024*1024){
+    return {inline_data:{mime_type:mime, data: await b64(file)}};
+  }
+  // File lớn: tải lên Files API của Google trước
+  if(!settings.key) throw new Error("Chưa có API key. Mở Cài đặt để dán key.");
+  onMsg("Đang tải \""+file.name+"\" lên (file lớn, có thể lâu)...");
+  var st=await fetch(API+"/upload/v1beta/files",{method:"POST",headers:{
+    "x-goog-api-key":settings.key,"X-Goog-Upload-Protocol":"resumable","X-Goog-Upload-Command":"start",
+    "X-Goog-Upload-Header-Content-Length":String(file.size),"X-Goog-Upload-Header-Content-Type":mime,
+    "Content-Type":"application/json"},body:JSON.stringify({file:{display_name:file.name}})});
+  if(!st.ok) throw new Error("Không tải được file lên (mã "+st.status+").");
+  var up=await fetch(st.headers.get("x-goog-upload-url"),{method:"POST",headers:{
+    "X-Goog-Upload-Offset":"0","X-Goog-Upload-Command":"upload, finalize"},body:file});
+  var f=(await up.json()).file;
+  while(f && f.state==="PROCESSING"){
+    onMsg("Google đang xử lý file \""+file.name+"\"...");
+    await sleep(3000);
+    var g=await fetch(API+"/v1beta/"+f.name,{headers:{"x-goog-api-key":settings.key}});
+    f=await g.json();
+  }
+  if(!f || f.state==="FAILED") throw new Error("Google không xử lý được file \""+file.name+"\".");
+  return {file_data:{mime_type:mime, file_uri:f.uri}};
+}
+function apiErr(j,r){ return (j && j.error && j.error.message) ? j.error.message : ("Lỗi gọi AI (mã "+r.status+").") ; }
+
+async function gen(parts, kind, asJson){
+  if(settings.demo){ await sleep(900); return demo(kind); }
+  if(!settings.key) throw new Error("Chưa có API key. Mở Cài đặt để dán key.");
+  var body={contents:[{role:"user",parts:parts}], generationConfig:{temperature:0.3}};
+  if(asJson) body.generationConfig.responseMimeType="application/json";
+  // Thử model đang chọn trước; nếu quá tải thì thử lần lượt các model dự phòng (cùng key).
+  var order=[settings.model].concat(FALLBACK_MODELS.filter(function(m){ return m!==settings.model; }));
+  var r, j, round, mi, tempFail=false;
+  for(round=0; round<3; round++){
+    for(mi=0; mi<order.length; mi++){
+      r=await fetch(API+"/v1beta/models/"+encodeURIComponent(order[mi])+":generateContent",{
+        method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":settings.key},body:JSON.stringify(body)});
+      j=await r.json().catch(function(){ return {}; });
+      tempFail = !r.ok && (r.status===503 || r.status===429 || /high demand|overloaded|unavailable|try again/i.test(apiErr(j,r)));
+      if(r.ok || !tempFail) break;
+      progress("Model "+order[mi]+" đang quá tải, chuyển sang model khác...");
+      await sleep(5000);
+    }
+    if(r.ok || !tempFail) break;
+    if(round<2){
+      progress("Tất cả model đang quá tải, chờ "+(30*(round+1))+" giây rồi thử lại (lần "+(round+2)+"/3)...");
+      await sleep(30000*(round+1));
+    }
+  }
+  if(!r.ok) throw new Error(apiErr(j,r));
+  var cand=j.candidates && j.candidates[0];
+  var text=cand && cand.content ? cand.content.parts.map(function(p){ return p.text||""; }).join("") : "";
+  if(!text) throw new Error("AI không trả lời (có thể do nội dung bị chặn). Thử lại hoặc đổi file.");
+  return asJson ? parseJSON(text) : text;
+}
+
+function demo(kind){
+  if(kind==="notes") return {
+    tieuDe:"Cung cầu và độ co giãn (dữ liệu mẫu)",
+    tomTat:"Giá và lượng cầu đi ngược chiều. Độ co giãn đo mức độ người mua phản ứng khi giá đổi. Đây là dữ liệu mẫu để thử giao diện.",
+    mucLuc:[
+      {thoiGian:"00:00",tieuDe:"Khái niệm cầu",yChinh:["Cầu là lượng hàng người mua sẵn sàng mua ở mỗi mức giá","Luật cầu: giá tăng thì lượng cầu giảm, các yếu tố khác không đổi"],viDu:["Giá cà phê tăng 20%, quán bán ít ly hơn"],saoNho:["Luật cầu: giá và lượng cầu ngược chiều"]},
+      {thoiGian:"12:30",tieuDe:"Độ co giãn của cầu theo giá",yChinh:["Công thức: %ΔQ chia cho %ΔP","|E| > 1: cầu co giãn mạnh; |E| < 1: cầu ít co giãn"],viDu:["Thuốc chữa bệnh có cầu ít co giãn","Đồ xa xỉ có cầu co giãn mạnh"],saoNho:["Hay ra thi: tính E rồi kết luận đúng dấu trị tuyệt đối"]}
+    ],
+    thuatNgu:[{thuatNgu:"Độ co giãn của cầu",giaiThich:"Tỉ lệ phần trăm thay đổi lượng cầu chia cho phần trăm thay đổi giá"},{thuatNgu:"Hàng thiết yếu",giaiThich:"Hàng mà cầu ít thay đổi khi giá đổi"}],
+    soDo:{ten:"Cung cầu",con:[{ten:"Cầu",con:[{ten:"Luật cầu",con:[]},{ten:"Yếu tố ảnh hưởng",con:[]}]},{ten:"Độ co giãn",con:[{ten:"Công thức",con:[]},{ten:"Phân loại",con:[]}]}]},
+    theOnTap:[{hoi:"Luật cầu phát biểu thế nào?",dap:"Giá tăng thì lượng cầu giảm, các yếu tố khác không đổi."},{hoi:"|E| > 1 nghĩa là gì?",dap:"Cầu co giãn mạnh: lượng cầu thay đổi nhiều hơn giá."}],
+    luuY:["Phần 20:00 đến 22:00 nghe không rõ, nên kiểm tra lại với sách"]
+  };
+  if(kind==="grade") return {diem:7,danhGia:"(Dữ liệu mẫu) Bài làm nắm được ý chính, nhưng thiếu ví dụ và phần kết luận.",dungO:["Nêu đúng luật cầu"],saiO:[{noiDung:"Chưa tính độ co giãn",suaLai:"Dùng công thức %ΔQ / %ΔP"}],goiY:["Làm thêm 2 bài tính E"]};
+  return "(Dữ liệu mẫu) Câu trả lời sẽ hiện ở đây khi bạn bật AI thật trong Cài đặt.";
+}
+
+// ---------- Prompt ghi chép ----------
+function notePrompt(own){
+  return "Bạn đang đóng vai một học viên giỏi đang ghi chép buổi học. Hãy NGHE và XEM kỹ toàn bộ tài liệu đính kèm (ghi âm hoặc video buổi học, và slide nếu có), rồi ghi chép lại thật khoa học, bằng tiếng Việt.\n" +
+  "Không chép nguyên văn và không tóm tắt sơ sài. Chỉ dùng thông tin có trong bài giảng. Ghi lại cả ví dụ, số liệu, bảng và nội dung trên slide.\n" +
+  (own ? "Học viên có ghi chú riêng, hãy ưu tiên các ý này:\n\"\"\"" + own + "\"\"\"\n" : "") +
+  "Trả về DUY NHẤT một JSON hợp lệ theo cấu trúc:\n" +
+  "{\"tieuDe\": string, \"tomTat\": string (2-3 câu), " +
+  "\"mucLuc\": [{\"thoiGian\": \"mm:ss\" (vị trí trong bản ghi), \"tieuDe\": string, \"yChinh\": [string], \"viDu\": [string], \"saoNho\": [string]}], " +
+  "\"thuatNgu\": [{\"thuatNgu\": string, \"giaiThich\": string}], " +
+  "\"soDo\": {\"ten\": string (chủ đề chính, 2-6 chữ), \"con\": [4-6 nhánh chính; mỗi nhánh là một KHÁI NIỆM hoặc NHÓM Ý có \"ten\" ngắn (2-6 chữ) và \"con\" là 2-4 ý phụ ngắn (tối đa 10 chữ), tối đa 3 tầng]}. " +
+  "Sơ đồ tư duy là cây các khái niệm và quan hệ giữa chúng, KHÔNG phải mục lục theo thời gian: đừng dùng mốc thời gian hay tiêu đề mục lục làm nhánh. " +
+  "\"theOnTap\": [{\"hoi\": string, \"dap\": string}], " +
+  "\"luuY\": [string] (chỗ nghe không rõ, không chắc, hoặc thầy cô nhấn mạnh là hay ra thi)}";
+}
+function segmentPrompt(fromMin, toMin, own){
+  return "Đây là PHẦN từ phút "+fromMin+" đến phút "+toMin+" của video buổi học. Chỉ ghi chép nội dung trong khoảng này, và dùng mốc thời gian thật của video (dạng h:mm:ss) cho thoiGian.\n\n" + notePrompt(own);
+}
+function mergePrompt(pieces){
+  return "Dưới đây là các phần ghi chép (JSON) của cùng một buổi học, theo đúng thứ tự thời gian. Hãy gộp thành MỘT ghi chép hoàn chỉnh theo đúng cấu trúc JSON đã yêu cầu. Giữ thứ tự thời gian, gộp các mục trùng nhau, không bỏ sót ý quan trọng và giữ các dấu ★. Trả về DUY NHẤT JSON.\n\n" +
+    pieces.map(function(p,i){ return "PHẦN "+(i+1)+":\n"+JSON.stringify(p); }).join("\n\n");
+}
+function gradePrompt(l, de, bai){
+  return "Bạn là giáo viên chấm bài công tâm, nghiêm nhưng dễ hiểu. Chấm bài dựa trên buổi học (nguồn kiến thức chính, cả file đính kèm nếu có).\n" +
+  "Đề bài: " + (de || "(không có đề cụ thể, chấm theo buổi học)") + "\n" +
+  "Ghi chép buổi học (JSON): " + JSON.stringify(l.notes) + "\n" +
+  "Bài làm: " + (bai || "(xem file đính kèm)") + "\n" +
+  "Trả về DUY NHẤT JSON: {\"diem\": số 0-10, \"danhGia\": string, \"dungO\": [string], \"saiO\": [{\"noiDung\": string, \"suaLai\": string}], \"goiY\": [string]}. " +
+  "Nếu bài dùng kiến thức ngoài buổi học, nói rõ điều đó thay vì coi là sai.";
+}
+
+// ---------- Xử lý buổi học mới ----------
+function progress(msg, isErr){ progMsg=msg; progErr=!!isErr; var p=$("prog"); if(p){ p.textContent=msg; p.className="prog"+(isErr?" err":""); } }
+async function startLesson(){
+  if(busy) return;
+  if(!settings.demo && !settings.key){
+    progress("Bạn chưa dán API key. Hãy dán key vào ô vừa mở, bấm Lưu, rồi bấm lại nút này.", true);
+    openSettings(); return;
+  }
+  if(!pending.length && !pendingLinks.length){ progress("Hãy chọn file hoặc dán link video.", true); return; }
+  busy=true; render();
+  var name=draft.name.trim() || ("Buổi học "+new Date().toLocaleDateString("vi-VN"));
+  try{
+    var fileParts=[];
+    if(!settings.demo){
+      for(var i=0;i<pending.length;i++){ fileParts.push(await toPart(pending[i], progress)); }
+    }
+    var own=draft.own.trim();
+    var notes;
+    if(settings.demo || !pendingLinks.length){
+      progress("AI đang nghe và ghi chép. File dài có thể mất vài phút...");
+      notes=await gen(fileParts.concat([{text: notePrompt(own)}]),"notes",true);
+    } else {
+      // Video YouTube dài: chia thành từng phần ~45 phút để không vượt giới hạn token, rồi gộp lại
+      var total=Math.max(1, parseInt(draft.mins,10)||240), SEG=45, pieces=[];
+      var nSeg=Math.ceil(total/SEG);
+      for(var s=0;s<nSeg;s++){
+        progress("Đang ghi chép phần "+(s+1)+"/"+nSeg+" (mỗi phần khoảng 45 phút). Có thể mất vài phút...");
+        var parts2=fileParts.slice();
+        pendingLinks.forEach(function(u){
+          parts2.push({file_data:{mime_type:"video/mp4", file_uri:u}, video_metadata:{start_offset:(s*SEG*60)+"s", end_offset:((s+1)*SEG*60)+"s"}});
+        });
+        parts2.push({text: segmentPrompt(s*SEG, (s+1)*SEG, own)});
+        pieces.push(await gen(parts2,"notes",true));
+      }
+      progress("Đang gộp các phần thành một ghi chép...");
+      notes=await gen([{text: mergePrompt(pieces)}],"notes",true);
+    }
+    var lesson={id:Date.now().toString(36), ten:name, ngay:new Date().toISOString(), files:pending.map(function(f){ return f.name; }).concat(pendingLinks), own:draft.own.trim(), notes:notes, chat:[]};
+    lessons.unshift(lesson); persist();
+    pending=[]; pendingLinks=[]; draft={name:"",own:"",de:"",bai:"",q:""};
+    cur={view:"lesson", id:lesson.id, tab:"ghi", flip:false, card:0};
+    progMsg="";
+  }catch(e){
+    var msg=e.message||"Có lỗi, thử lại.";
+    progress(msg, true);
+  }finally{ busy=false; render(); }
+}
+
+// ---------- Hỏi đáp và bài tập ----------
+async function askLesson(l){
+  var q=draft.q.trim(); if(!q||busy) return;
+  busy=true; draft.q=""; l.chat.push({me:true,text:q}); persist(); render();
+  try{
+    var hist=l.chat.slice(-8).map(function(m){ return (m.me?"Học viên: ":"Trợ giảng: ")+m.text; }).join("\n");
+    var ans=await gen([{text:"Dựa trên ghi chép buổi học sau, trả lời câu hỏi bằng tiếng Việt, rõ ràng, có ví dụ nếu cần. Nếu ghi chép không có thông tin, nói rõ.\nGHI CHÉP: "+JSON.stringify(l.notes)+"\nHỘI THOẠI GẦN NHẤT:\n"+hist}],"qa",false);
+    l.chat.push({me:false,text:ans});
+  }catch(e){ l.chat.push({me:false,text:"Lỗi: "+(e.message||"thử lại")}); }
+  busy=false; persist(); render();
+}
+async function gradeLesson(l, de, bai, files){
+  if(busy) return;
+  if(!bai && !files.length){ lastGrade={err:"Hãy gõ, dán hoặc chọn file bài làm."}; render(); return; }
+  busy=true; lastGrade={loading:true}; render();
+  try{
+    var parts=[];
+    if(!settings.demo){ for(var i=0;i<files.length;i++){ parts.push(await toPart(files[i], function(){})); } }
+    parts.push({text: gradePrompt(l, de, bai)});
+    lastGrade={result: await gen(parts,"grade",true)};
+  }catch(e){ lastGrade={err:e.message||"Có lỗi, thử lại."}; }
+  busy=false; render();
+}
+
+// ---------- Xuất Markdown ----------
+function treeMd(node, depth){
+  var s="  ".repeat(depth)+"- "+(node.ten||"")+"\n";
+  (node.con||[]).forEach(function(c){ s+=treeMd(c, depth+1); });
+  return s;
+}
+function exportMd(l){
+  var n=normalizeNotes(l.notes), md="# "+(l.ten||"")+"\n\n_"+fmtDate(l.ngay)+"_\n\n";
+  if(n.tomTat) md+="## Tóm tắt\n\n"+n.tomTat+"\n\n";
+  if(l.own) md+="## Ghi chú của tôi\n\n"+l.own+"\n\n";
+  md+="## Ghi chép\n\n";
+  (n.mucLuc||[]).forEach(function(m){
+    md+="### ["+(m.thoiGian||"")+"] "+(m.tieuDe||"")+"\n\n";
+    (m.yChinh||[]).forEach(function(t){ md+="- "+t+"\n"; });
+    (m.viDu||[]).forEach(function(t){ md+="  - Ví dụ: "+t+"\n"; });
+    (m.saoNho||[]).forEach(function(t){ md+="- ★ **"+t+"**\n"; });
+    md+="\n";
+  });
+  if(n.soDo) md+="## Sơ đồ tư duy\n\n"+treeMd(n.soDo,0)+"\n";
+  if(n.thuatNgu&&n.thuatNgu.length){ md+="## Thuật ngữ\n\n"; n.thuatNgu.forEach(function(t){ md+="- **"+t.thuatNgu+"**: "+t.giaiThich+"\n"; }); md+="\n"; }
+  if(n.theOnTap&&n.theOnTap.length){ md+="## Thẻ ôn tập\n\n"; n.theOnTap.forEach(function(t){ md+="- Hỏi: "+t.hoi+"\n  Đáp: "+t.dap+"\n"; }); md+="\n"; }
+  if(n.luuY&&n.luuY.length){ md+="## Lưu ý\n\n"; n.luuY.forEach(function(t){ md+="- "+t+"\n"; }); }
+  var a=h("a",{href:URL.createObjectURL(new Blob([md],{type:"text/markdown"})), download:(l.ten||"ghi-chep")+".md"});
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ---------- Hiển thị ----------
+function treeNode(node, d){
+  var kids=node.con||[];
+  if(!kids.length) return h("div",{class:"leaf",text:node.ten||""});
+  return h("details",{open: d<2 ? true : null},[
+    h("summary",{text:node.ten||""}),
+    h("div",{class:"kids"}, kids.map(function(k){ return treeNode(k,d+1); }))
+  ]);
+}
+function viewNew(){
+  var fileIn=h("input",{type:"file",id:"fileIn",multiple:true,accept:"audio/*,video/*,application/pdf,image/*,.txt,.md",class:"hide"});
+  var list=pending.map(function(f,i){
+    return h("div",{class:"fitem"},[h("span",{text:f.name+"  ·  "+fmtSize(f.size)}), h("button",{class:"btn ghost",onclick:function(){ pending.splice(i,1); render(); }, text:"Bỏ"})]);
+  });
+  var linkList=pendingLinks.map(function(u,i){
+    return h("div",{class:"fitem"},[h("span",{text:"Link: "+u}), h("button",{class:"btn ghost",onclick:function(){ pendingLinks.splice(i,1); render(); }, text:"Bỏ"})]);
+  });
+  var linkIn=h("input",{type:"text",id:"linkin",placeholder:"https://www.youtube.com/watch?v=...",spellcheck:"false"});
+  var linkErr=h("p",{class:"prog err",id:"linkerr"});
+  var minsIn=h("input",{type:"text",id:"mins",inputmode:"numeric",placeholder:"240"});
+  minsIn.value=draft.mins||"240";
+  minsIn.oninput=function(){ draft.mins=minsIn.value; };
+  var addLink=h("button",{class:"btn soft",text:"Thêm link",onclick:function(){
+    var u=linkIn.value.trim();
+    if(!/^https:\/\/((www\.|m\.)?youtube\.com\/watch|youtu\.be\/)/.test(u)){ linkErr.textContent="Chỉ nhận link YouTube công khai (youtube.com/watch hoặc youtu.be). Với Google Drive, hãy tải file về rồi chọn ở khung trên."; return; }
+    if(pendingLinks.indexOf(u)===-1) pendingLinks.push(u);
+    linkIn.value=""; render();
+  }});
+  var nameIn=h("input",{type:"text",id:"lname",placeholder:"Ví dụ: Kinh tế vi mô, buổi 3",value:draft.name});
+  var ownIn=h("textarea",{id:"own",placeholder:"Ý bạn tự ghi trong lúc nghe (không bắt buộc). AI sẽ ưu tiên các ý này."});
+  ownIn.value=draft.own;
+  var go=h("button",{class:"btn",id:"go",disabled:(busy||(!pending.length&&!pendingLinks.length))?true:null,text:busy?"Đang xử lý...":"Bắt đầu ghi chép"});
+  var drop=h("label",{class:"drop",id:"drop"},[fileIn, h("strong",{text:"Chọn hoặc kéo thả file buổi học"}), h("span",{text:"Ghi âm (mp3, m4a, wav) hoặc video (mp4, mov). Có thể thêm slide PDF hoặc ảnh."})]);
+  var wrap=h("div",{class:"wrap"},[
+    h("div",{},[h("h1",{text:"Buổi học mới"}), h("p",{class:"sub",text:"Không cần chuyển thành chữ. AI nghe hoặc xem trực tiếp file, rồi ghi chép theo mục, ví dụ và sơ đồ."})]),
+    drop,
+    list.length ? h("div",{class:"wrap",style:"gap:8px"}, list) : null,
+    h("div",{class:"card",style:"display:flex;flex-direction:column;gap:10px"},[
+      h("label",{class:"field"},["Hoặc dán link video YouTube (công khai)", h("div",{class:"row",style:"flex-wrap:nowrap"},[h("div",{style:"flex:1;min-width:0"},[linkIn]), addLink])]),
+      h("p",{class:"small",style:"margin:0",text:"Google Drive không dùng được dạng link. Hãy tải video từ Drive về máy rồi chọn file ở khung trên."}),
+      linkErr,
+      linkList.length ? h("div",{class:"wrap",style:"gap:8px"}, linkList) : null,
+      h("label",{class:"field"},["Độ dài video (phút), chỉ cần cho link YouTube", minsIn])
+    ]),
+    h("div",{class:"card",style:"display:flex;flex-direction:column;gap:14px"},[
+      h("label",{class:"field"},["Tên buổi học", nameIn]),
+      h("label",{class:"field"},["Ghi chú riêng của bạn (không bắt buộc)", ownIn]),
+      h("div",{class:"row"},[h("span",{class:"small",text:"File lớn hơn 15 MB sẽ được tải lên Google trước, nên cần API key. Link YouTube không cần tải lên."}), go]),
+      h("div",{class:"prog"+(progErr?" err":""),id:"prog",text:progMsg})
+    ])
+  ]);
+  nameIn.oninput=function(){ draft.name=nameIn.value; };
+  ownIn.oninput=function(){ draft.own=ownIn.value; };
+  fileIn.onchange=function(){ pending=pending.concat(Array.from(fileIn.files)); progMsg=""; render(); };
+  drop.ondragover=function(e){ e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave=function(){ drop.classList.remove("over"); };
+  drop.ondrop=function(e){ e.preventDefault(); pending=pending.concat(Array.from(e.dataTransfer.files)); render(); };
+  go.onclick=startLesson;
+  return wrap;
+}
+// Chuẩn hóa dữ liệu ghi chép: AI đôi khi trả về chuỗi JSON hoặc bọc thêm một lớp.
+function normalizeNotes(raw){
+  var n=raw;
+  if(typeof n==="string"){ try{ n=parseJSON(n); }catch(e){ return {tomTat:n, mucLuc:[]}; } }
+  if(n && typeof n==="object"){
+    var keys=Object.keys(n);
+    if(!n.tomTat && !n.mucLuc && !n.soDo && keys.length===1 && n[keys[0]] && typeof n[keys[0]]==="object") n=n[keys[0]];
+  }
+  return (n && typeof n==="object") ? n : {};
+}
+function mapNode(node, d){
+  var kids=node.con||[];
+  return h("div",{class:"mrow"},[
+    h("span",{class:"mnode"+(d===0?" root":"")+(kids.length?" has":""), text:node.ten||""}),
+    kids.length ? h("div",{class:"mkids"}, kids.map(function(k){ return mapNode(k,d+1); })) : null
+  ]);
+}
+function viewLesson(l){
+  var n=normalizeNotes(l.notes);
+  var noiDung=(n.tomTat||(n.mucLuc&&n.mucLuc.length)||n.soDo);
+  var tabs=[["ghi","Ghi chép"],["sodo","Sơ đồ tư duy"],["tk","Thuật ngữ"],["ont","Ôn tập"],["bt","Bài tập"],["hoi","Hỏi đáp"]];
+  var body;
+  if(!noiDung){
+    body=h("div",{class:"card"},[
+      h("p",{class:"prog err",text:"Buổi học này chưa có ghi chép đúng định dạng. Hãy xóa buổi này và chạy lại. Nếu vẫn lỗi, gửi nội dung dưới đây cho người hỗ trợ:"}),
+      h("pre",{class:"rawbox",text:JSON.stringify(l.notes,null,2).slice(0,4000)})
+    ]);
+  } else if(cur.tab==="ghi"){
+    body=h("div",{class:"wrap",style:"gap:14px"},[
+      n.tomTat ? h("div",{class:"card lead",text:n.tomTat}) : null,
+      l.own ? h("div",{class:"card own"},[h("div",{class:"label",text:"Ghi chú của bạn"}), h("div",{text:l.own})]) : null,
+      h("div",{class:"card"}, (n.mucLuc||[]).map(function(m,i){
+        return h("section",{class:"sec"},[
+          h("div",{class:"sechead"},[h("span",{class:"time",text:m.thoiGian||"--:--"}), h("h3",{text:(i+1)+". "+(m.tieuDe||"")})]),
+          (m.yChinh&&m.yChinh.length) ? ul(m.yChinh) : null,
+          (m.viDu&&m.viDu.length) ? h("div",{class:"ex"},[h("div",{class:"label",text:"Ví dụ"}), ul(m.viDu)]) : null,
+          (m.saoNho||[]).map(function(t){ return h("div",{class:"star",text:"★ "+t}); })
+        ]);
+      })),
+      (n.luuY&&n.luuY.length) ? h("div",{class:"card"},[h("div",{class:"label",text:"Lưu ý"}), ul(n.luuY)]) : null
+    ]);
+  } else if(cur.tab==="sodo"){
+    body=h("div",{class:"card mapwrap"}, n.soDo ? mapNode(n.soDo,0) : h("p",{class:"sub",text:"Chưa có sơ đồ."}));
+  } else if(cur.tab==="tk"){
+    body=h("div",{class:"grid"}, (n.thuatNgu||[]).map(function(t){ return h("div",{class:"card term"},[h("b",{text:t.thuatNgu||""}), h("p",{text:t.giaiThich||""})]); }));
+  } else if(cur.tab==="ont"){
+    var cards=n.theOnTap||[];
+    if(!cards.length) body=h("p",{class:"sub",text:"Chưa có thẻ ôn tập."});
+    else {
+      cur.card=Math.min(cur.card,cards.length-1); var c=cards[cur.card];
+      body=h("div",{class:"wrap"},[
+        h("div",{class:"flash",onclick:function(){ cur.flip=!cur.flip; render(); }},[h("small",{text:cur.flip?"Đáp":"Câu hỏi"}), h("p",{text:cur.flip?c.dap:c.hoi}), h("span",{class:"small",text:"Bấm để lật thẻ"})]),
+        h("div",{class:"row"},[
+          h("button",{class:"btn ghost",disabled:cur.card===0?true:null,onclick:function(){ cur.card--; cur.flip=false; render(); },text:"← Trước"}),
+          h("span",{class:"small",text:(cur.card+1)+" / "+cards.length}),
+          h("button",{class:"btn ghost",disabled:cur.card>=cards.length-1?true:null,onclick:function(){ cur.card++; cur.flip=false; render(); },text:"Sau →"})
+        ])
+      ]);
+    }
+  } else if(cur.tab==="bt"){
+    var deIn=h("textarea",{placeholder:"Đề bài (không bắt buộc)"}); deIn.value=draft.de; deIn.oninput=function(){ draft.de=deIn.value; };
+    var baiIn=h("textarea",{style:"min-height:160px",placeholder:"Gõ hoặc dán bài làm"}); baiIn.value=draft.bai; baiIn.oninput=function(){ draft.bai=baiIn.value; };
+    var fIn=h("input",{type:"file",multiple:true,accept:"application/pdf,image/*,.txt,.md"});
+    var gbtn=h("button",{class:"btn",disabled:busy?true:null,text:busy?"Đang chấm...":"Chấm bài",onclick:function(){ gradeLesson(l, draft.de.trim(), draft.bai.trim(), Array.from(fIn.files||[])); }});
+    var res=null;
+    if(lastGrade && lastGrade.err) res=h("p",{class:"prog err",text:lastGrade.err});
+    else if(lastGrade && lastGrade.loading) res=h("p",{class:"sub",text:"AI đang chấm dựa trên buổi học..."});
+    else if(lastGrade && lastGrade.result){
+      var g=lastGrade.result;
+      res=h("div",{class:"card",style:"display:flex;flex-direction:column;gap:12px"},[
+        h("div",{class:"score",text:(g.diem!=null?g.diem:"?")+" / 10"}),
+        g.danhGia ? h("p",{text:g.danhGia}) : null,
+        (g.dungO&&g.dungO.length) ? h("div",{},[h("div",{class:"label",text:"Làm đúng"}), ul(g.dungO)]) : null,
+        (g.saiO&&g.saiO.length) ? h("div",{},[h("div",{class:"label",text:"Cần sửa"}), h("div",{class:"wrap",style:"gap:8px"}, g.saiO.map(function(x){ return h("div",{class:"note-box"},[h("b",{text:x.noiDung||""}), h("div",{text:x.suaLai||""})]); }))]) : null,
+        (g.goiY&&g.goiY.length) ? h("div",{},[h("div",{class:"label",text:"Gợi ý học thêm"}), ul(g.goiY)]) : null
+      ]);
+    }
+    body=h("div",{class:"wrap"},[
+      h("label",{class:"field"},["Đề bài", deIn]),
+      h("label",{class:"field"},["Bài làm", baiIn]),
+      h("label",{class:"field"},["Hoặc chọn file (ảnh bài viết tay, PDF, .txt)", fIn]),
+      h("div",{class:"row"},[h("span",{class:"small",text:"Chấm dựa trên ghi chép của buổi học này."}), gbtn]),
+      res
+    ]);
+  } else {
+    var msgs=(l.chat||[]).map(function(m){ return h("div",{class:"msg "+(m.me?"me":"ai"),text:m.text}); });
+    var qIn=h("input",{type:"text",placeholder:"Hỏi về buổi học này...",id:"qin"}); qIn.value=draft.q;
+    qIn.oninput=function(){ draft.q=qIn.value; };
+    qIn.onkeydown=function(e){ if(e.key==="Enter") askLesson(l); };
+    body=h("div",{class:"wrap"},[
+      h("div",{class:"chat"}, msgs.length ? msgs : [h("p",{class:"sub",text:"Hỏi bất cứ điều gì về buổi học. Ví dụ: Sự khác nhau giữa hai khái niệm này là gì?"})]),
+      h("div",{class:"row"},[h("div",{style:"flex:1;min-width:0"},[qIn]), h("button",{class:"btn",disabled:busy?true:null,text:busy?"Đang trả lời...":"Gửi",onclick:function(){ askLesson(l); }})])
+    ]);
+  }
+  var del=h("button",{class:"btn ghost danger",text:"Xóa buổi này",onclick:function(){
+    if(this.dataset.armed){ lessons=lessons.filter(function(x){ return x.id!==l.id; }); persist(); cur={view:"new"}; render(); }
+    else { this.dataset.armed="1"; this.textContent="Bấm lần nữa để xóa"; }
+  }});
+  return h("div",{class:"wrap",style:"gap:18px"},[
+    h("div",{class:"head"},[
+      h("div",{style:"min-width:0"},[h("h1",{text:l.ten||"Buổi học"}), h("div",{class:"meta",text:fmtDate(l.ngay)+(l.files&&l.files.length?"  ·  "+l.files.join(", "):"")})]),
+      h("div",{class:"row",style:"justify-content:flex-end"},[h("button",{class:"btn ghost",text:"Xuất .md",onclick:function(){ exportMd(l); }}), del])
+    ]),
+    h("nav",{class:"tabs"}, tabs.map(function(t){
+      return h("button",{class:"tab"+(cur.tab===t[0]?" on":""),text:t[1],onclick:function(){ cur.tab=t[0]; cur.flip=false; lastGrade=null; render(); }});
+    })),
+    body
+  ]);
+}
+function renderSide(){
+  var q=$("search").value.trim().toLowerCase();
+  var box=$("list"); box.textContent="";
+  var items=lessons.filter(function(l){ return !q || (l.ten+" "+JSON.stringify(l.notes)).toLowerCase().indexOf(q)!==-1; });
+  if(!items.length) box.appendChild(h("div",{class:"empty-side",text:lessons.length?"Không có buổi nào khớp.":"Chưa có buổi học nào."}));
+  items.forEach(function(l){
+    box.appendChild(h("button",{class:"item"+(cur.view==="lesson"&&cur.id===l.id?" on":""),onclick:function(){ cur={view:"lesson",id:l.id,tab:"ghi",flip:false,card:0}; lastGrade=null; render(); }},[h("b",{text:l.ten||"Buổi học"}), h("small",{text:fmtDate(l.ngay)})]));
+  });
+}
+function render(){
+  renderSide();
+  var m=$("main"); m.textContent="";
+  if(cur.view==="lesson"){
+    var l=currentLesson();
+    if(l){ m.appendChild(viewLesson(l)); return; }
+    cur={view:"new"};
+  }
+  m.appendChild(viewNew());
+}
+
+// ---------- Nút chung ----------
+$("search").oninput=renderSide;
+$("newBtn").onclick=function(){ cur={view:"new"}; progMsg=""; render(); };
+function openSettings(){
+  $("setKey").value=settings.key; $("setModel").value=settings.model; $("setDemo").checked=!!settings.demo;
+  $("settings").showModal();
+}
+$("settingsBtn").onclick=openSettings;
+$("setCancel").onclick=function(){ $("settings").close(); };
+async function listModels(key){
+  var r=await fetch(API+"/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}});
+  var j=await r.json().catch(function(){ return {}; });
+  if(!r.ok) throw new Error(apiErr(j,r));
+  return (j.models||[]).filter(function(m){ return (m.supportedGenerationMethods||[]).indexOf("generateContent")!==-1; })
+    .map(function(m){ return m.name.replace(/^models\//,""); });
+}
+function fillModels(names, current){
+  var sel=$("setModel"); sel.textContent="";
+  names.forEach(function(n){ var o=document.createElement("option"); o.value=n; o.textContent=n; sel.appendChild(o); });
+  var pick = names.indexOf(current)!==-1 ? current
+    : (names.filter(function(n){ return /^gemini-.*flash/.test(n) && !/lite|preview|exp|tts|image/.test(n); })[0] || names[0]);
+  sel.value=pick;
+  return pick;
+}
+$("setTest").onclick=async function(){
+  var key=$("setKey").value.trim(), msgEl=$("setMsg");
+  if(!key){ msgEl.textContent="Chưa dán API key vào ô trên."; return; }
+  msgEl.textContent="Đang lấy danh sách model...";
+  try{
+    var names=await listModels(key);
+    if(!names.length){ msgEl.textContent="Key này không có model nào dùng được để tạo nội dung."; return; }
+    var pick=fillModels(names, settings.model);
+    msgEl.textContent="Đã tìm thấy "+names.length+" model. Đang thử model "+pick+"...";
+    var r=await fetch(API+"/v1beta/models/"+encodeURIComponent(pick)+":generateContent",{
+      method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:"Trả lời đúng một chữ: OK"}]}]})});
+    var j=await r.json().catch(function(){ return {}; });
+    msgEl.textContent = r.ok
+      ? "Model "+pick+" hoạt động. Bấm Lưu rồi thử lại buổi học."
+      : "Model "+pick+" lỗi: "+apiErr(j,r)+"\nHãy chọn model khác trong danh sách rồi bấm Kiểm tra key lại.";
+  }catch(e){
+    msgEl.textContent="Lỗi từ Google: "+e.message;
+  }
+};
+$("setSave").onclick=function(){
+  settings={key:$("setKey").value.trim(), model:$("setModel").value||settings.model||"gemini-2.5-flash", demo:$("setDemo").checked};
+  save(LS_S,settings); $("settings").close(); progress(settings.demo?"Đang bật chế độ thử.":"Đã lưu cài đặt."); render();
+};
+render();
+})();
+</script>
+</body>
+</html>
